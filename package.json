@@ -1,0 +1,27 @@
+{
+    "name": "pi-durable-readable-examples",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=24.0.0"
+    },
+    "scripts": {
+        "example": "node --experimental-strip-types",
+        "typecheck": "tsc --noEmit",
+        "check": "npm run typecheck && npm run format:check && node scripts/check-examples.mjs",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "dependencies": {
+        "@earendil-works/chord": "1.6.0",
+        "@earendil-works/pi-ai": "1.6.0",
+        "@earendil-works/pi-durable": "1.6.0",
+        "@earendil-works/pi-schema": "1.6.0"
+    },
+    "devDependencies": {
+        "@types/node": "^24.0.0",
+        "prettier": "3.6.2",
+        "typescript": "^5.9.0"
+    }
+}
