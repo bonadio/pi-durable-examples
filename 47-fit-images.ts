@@ -79,7 +79,7 @@ const registry = createRegistry();
 registry.install(defineExtension({ name: "screen", tools: [screenshot] }));
 registry.install(createFitImagesExtension(images));
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
 
@@ -90,7 +90,7 @@ if (photo.kind === "omitted") {
     throw new Error(photo.note);
 }
 const text = ["Compare this photo with the screen.", ...photo.notes].join("\n");
-const submission = await root.submit(
+const submission = await conversation.submit(
     { type: "input", content: [{ type: "text", text }, photo.image] },
     context,
 );
@@ -98,7 +98,7 @@ const settled = await submission.wait(context);
 console.log("status:", settled.status);
 
 // What the transcript holds, and so what every later request replays.
-for (const entry of [...(await root.entries({}, 20, undefined, context)).items].reverse()) {
+for (const entry of [...(await conversation.entries({}, 20, undefined, context)).items].reverse()) {
     const message = entry.model?.[0];
     if (UserEntry.is(entry)) {
         if (message?.role !== "user") {

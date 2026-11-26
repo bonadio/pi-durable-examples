@@ -103,10 +103,10 @@ const registry = createRegistry();
 registry.install(Helpers);
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
 try {
-    const parent = await harness.root(context, {
+    const conversationRoot = await harness.root(context, {
         agent: { model: { provider: "faux", modelId: "faux-1" } },
     });
-    const submission = await parent.submit(
+    const submission = await conversationRoot.submit(
         { type: "input", content: "Use your helper to name three primes." },
         context,
     );
@@ -114,7 +114,7 @@ try {
     if (settled.status !== "done") {
         throw new Error(`The parent could not answer: ${JSON.stringify(settled)}`);
     }
-    const history = await parent.entries({ order: "ascending" }, 20, undefined, context);
+    const history = await conversationRoot.entries({ order: "ascending" }, 20, undefined, context);
     for (const entry of history.items) {
         const message = entry.model?.[0];
         if (message?.role === "toolResult") {

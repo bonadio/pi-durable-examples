@@ -70,23 +70,23 @@ faux.setResponses([
 const registry = createRegistry();
 registry.install(defineExtension({ name: "build", tools: [build] }));
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
-await root.commit(async (tx) => {
-    const visitors2 = await tx.doc(Visitors, root.id);
+await conversation.commit(async (tx) => {
+    const visitors2 = await tx.doc(Visitors, conversation.id);
     visitors2.muted.push("bob");
 }, context);
 /** A visitor's message: checked, admitted as a steer of the current run, and recorded, in one commit or not at all. */
 async function message(from: string, text: string, requestId: string): Promise<string> {
     try {
         return await harness.commit(async (tx) => {
-            const visitors = await tx.doc(Visitors, root.id);
+            const visitors = await tx.doc(Visitors, conversation.id);
             if (visitors.muted.includes(from)) {
                 return `${from} is muted`;
             }
             // Before the commit's own table writes; document writes may come before or after.
-            const id = await root.submit(tx, {
+            const id = await conversation.submit(tx, {
                 type: "input",
                 content: `${from}: ${text}`,
                 whenBusy: "steer",
@@ -104,13 +104,13 @@ async function message(from: string, text: string, requestId: string): Promise<s
     }
 }
 console.log(await message("ana", "Add a test for the build.", "ana-1")); // idle: refused, nothing written
-const run = await root.submit({ type: "input", content: "Build the project." }, context);
+const run = await conversation.submit({ type: "input", content: "Build the project." }, context);
 console.log(await message("ana", "Add a test for the build.", "ana-2")); // busy: joins the run as a steer
 console.log(await message("bob", "Delete everything.", "bob-1")); // the host's own check refuses it
 buildGate.resolve();
 await run.wait(context);
-await root.waitForIdle(context);
-const page = await root.entries({ order: "ascending" }, 100, undefined, context);
+await conversation.waitForIdle(context);
+const page = await conversation.entries({ order: "ascending" }, 100, undefined, context);
 for (const entry of page.items) {
     const message = entry.model?.[0];
     if (message?.role === "user") {
@@ -123,5 +123,5 @@ for (const entry of page.items) {
         );
     }
 }
-console.log("recorded:", (await harness.snapshot(Visitors, root.id, context))?.sent);
+console.log("recorded:", (await harness.snapshot(Visitors, conversation.id, context))?.sent);
 await harness.close(context);

@@ -73,7 +73,7 @@ registry.install(Terse);
 const env = ({ cwd = "/" }: { readonly cwd?: string }) => new NodeExecutionEnv({ cwd });
 const harness = await Harness.open(new MemoryStorage(), { models, registry, env }, context);
 const model = { provider: "faux", modelId: "faux-1" };
-const root = await harness.root(context, { agent: { model, cwd: "/repo" } });
+const conversationRoot = await harness.root(context, { agent: { model, cwd: "/repo" } });
 
 // A subagent deselects AGENTS.md and gets its own instructions, rendered last
 // as the `instructions` section.
@@ -95,16 +95,22 @@ async function systemEntries(conversation: Conversation) {
         .reverse()
         .flatMap((entry) => (SystemEntry.is(entry) ? (entry.model ?? []) : []));
 }
-const submission = await root.submit({ type: "input", content: "Fix the build." }, context);
+const submission = await conversationRoot.submit(
+    { type: "input", content: "Fix the build." },
+    context,
+);
 await submission.wait(context);
 const submission2 = await subagent.submit({ type: "input", content: "Read the logs." }, context);
 await submission2.wait(context);
-console.log("root system prompt:", await systemEntries(root));
+console.log("root system prompt:", await systemEntries(conversationRoot));
 console.log("subagent system prompt:", await systemEntries(subagent));
 
 // When a section's output changes, the next request appends only the change.
-await root.configure({ cwd: "/repo/packages" }, context);
-const submission3 = await root.submit({ type: "input", content: "Now the package." }, context);
+await conversationRoot.configure({ cwd: "/repo/packages" }, context);
+const submission3 = await conversationRoot.submit(
+    { type: "input", content: "Now the package." },
+    context,
+);
 await submission3.wait(context);
-console.log("root system entries after cwd change:", await systemEntries(root));
+console.log("root system entries after cwd change:", await systemEntries(conversationRoot));
 await harness.close(context);

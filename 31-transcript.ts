@@ -25,13 +25,13 @@ const harness = await Harness.open(
     { models: createModels(), registry: createRegistry() },
     context,
 );
-const root = await harness.root(context);
+const conversation = await harness.root(context);
 let count = 0;
 /** Commit `n` chat lines, one entry each. */
 const chat = async (n: number): Promise<void> => {
     for (let index = 0; index < n; index++) {
-        await root.commit(
-            (tx) => tx.appendEntry(root.id, { kind: "chat", data: `line ${++count}` }),
+        await conversation.commit(
+            (tx) => tx.appendEntry(conversation.id, { kind: "chat", data: `line ${++count}` }),
             context,
         );
     }
@@ -74,13 +74,13 @@ await chat(200);
 
 // Attach: the window holds the newest `min` entries; the transcript shows "load earlier" above them.
 const transcript = new ConversationTranscript(
-    (query, limit, ctx) => root.entries(query, limit, undefined, ctx),
+    (query, limit, ctx) => conversation.entries(query, limit, undefined, ctx),
     {
         pageSize: 20,
     },
 );
 const window = { min: 10, max: 20 };
-let watch = await root.watch(context, window);
+let watch = await conversation.watch(context, window);
 let view = transcript.merge(watch.value);
 render("attach", view);
 watch.start(async (call) => {
@@ -104,7 +104,7 @@ render("load earlier", view);
 // newest `min` again, and `before` shows the transcript a gap.
 await watch.stop();
 await chat(40);
-watch = await root.watch(context, { ...window, ...transcript.resume });
+watch = await conversation.watch(context, { ...window, ...transcript.resume });
 view = transcript.merge(watch.value);
 render("resume after 40 missed", view);
 watch.start(async (call) => {
@@ -124,7 +124,7 @@ for (let gap = firstGap(view); gap !== undefined; gap = firstGap(view)) {
 // A short drop resumes without a gap: the window starts right after the newest entry.
 await watch.stop();
 await chat(3);
-watch = await root.watch(context, { ...window, ...transcript.resume });
+watch = await conversation.watch(context, { ...window, ...transcript.resume });
 console.log(`${"resume after 3 missed".padEnd(28)} window: ${watch.value.entries.length} entries`);
 view = transcript.merge(watch.value);
 render("", view);

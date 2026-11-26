@@ -24,23 +24,30 @@ const Notes = defineDoc<{ text: string }>({
 });
 
 try {
-    const parent = await harness.root(context);
-    const hello = await parent.commit(async (tx) => {
-        const entry = await tx.appendEntry(parent.id, { kind: "app.note", data: "hello" });
-        const notes = await tx.doc(Notes, parent.id);
+    const conversationRoot = await harness.root(context);
+    const hello = await conversationRoot.commit(async (tx) => {
+        const entry = await tx.appendEntry(conversationRoot.id, {
+            kind: "app.note",
+            data: "hello",
+        });
+        const notes = await tx.doc(Notes, conversationRoot.id);
         notes.text = "after hello";
         return entry;
     }, context);
 
-    await parent.commit(async (tx) => {
-        await tx.appendEntry(parent.id, { kind: "app.note", data: "goodbye" });
-        const notes = await tx.doc(Notes, parent.id);
+    await conversationRoot.commit(async (tx) => {
+        await tx.appendEntry(conversationRoot.id, { kind: "app.note", data: "goodbye" });
+        const notes = await tx.doc(Notes, conversationRoot.id);
         notes.text = "after goodbye";
     }, context);
 
     // Use the conversation handle to fork, just as in the article.
     // Ownerless means no task owns this conversation or aborts it automatically.
-    const branch = await parent.fork(hello.id, { ownership: { kind: "ownerless" } }, context);
+    const branch = await conversationRoot.fork(
+        hello.id,
+        { ownership: { kind: "ownerless" } },
+        context,
+    );
     const history = await branch.entries({ order: "ascending" }, 20, undefined, context);
     console.log(
         "Branch history:",
@@ -54,7 +61,10 @@ try {
     }, context);
 
     console.log("Branch after editing:", await harness.snapshot(Notes, branch.id, context));
-    console.log("Parent after editing:", await harness.snapshot(Notes, parent.id, context));
+    console.log(
+        "Parent after editing:",
+        await harness.snapshot(Notes, conversationRoot.id, context),
+    );
 } finally {
     await harness.close(context);
 }

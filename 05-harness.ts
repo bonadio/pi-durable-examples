@@ -60,18 +60,18 @@ const Notes = defineDoc<{
 // its built-in documents, the `agent` choices, and whatever `init` writes, all
 // in one commit. Later calls, including after a restart, return it and ignore
 // both options.
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { thinkingLevel: "low" },
     init: async (tx, rootId) => {
         const notes = await tx.doc(Notes, rootId);
         notes.text = "root notes";
     },
 });
-console.log("root:", root.id, await harness.snapshot(Notes, root.id, context));
+console.log("root:", conversation.id, await harness.snapshot(Notes, conversation.id, context));
 
 // The stored choices are names; agent() resolves them against the registry.
-console.log("stored agent:", await harness.snapshot(AgentDoc, root.id, context));
-const agent = await root.agent(context);
+console.log("stored agent:", await harness.snapshot(AgentDoc, conversation.id, context));
+const agent = await conversation.agent(context);
 console.log(
     "resolved:",
     agent.thinkingLevel,

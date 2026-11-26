@@ -136,7 +136,7 @@ const harness = await Harness.open(
     { models, registry, now: () => clock, onWake: () => {} },
     context,
 );
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
 const asked = async () => {
@@ -152,7 +152,7 @@ const asked = async () => {
     return { key, ...question };
 };
 const lastResult = async () => {
-    const page = await root.entries({}, 20, undefined, context);
+    const page = await conversation.entries({}, 20, undefined, context);
     const result = page.items.find((entry) => ToolResultEntry.is(entry))?.model?.[0];
     if (result?.role !== "toolResult") {
         throw new Error("Expected result to contain a toolResult message.");
@@ -164,9 +164,9 @@ const lastResult = async () => {
 };
 const run = async (input: string, answer: (key: string, taskId: TaskId) => Promise<void>) => {
     quietChecks = 0;
-    const submission = await root.submit({ type: "input", content: input }, context);
+    const submission = await conversation.submit({ type: "input", content: input }, context);
     const question = await asked();
-    const slot = (await harness.snapshot(LiveDoc, root.id, context))?.tools?.[0];
+    const slot = (await harness.snapshot(LiveDoc, conversation.id, context))?.tools?.[0];
     console.log(
         `asked to approve "${question.command}"; the call is ${slot?.status}; wake:`,
         harness.wake(),

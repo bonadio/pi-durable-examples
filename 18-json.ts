@@ -86,10 +86,10 @@ registry.install(
 );
 const env = new NodeExecutionEnv({ cwd: process.cwd() });
 const harness = await Harness.open(storage, { models, registry, env: () => env }, context);
-const root = await harness.root(context, { agent: { model } });
+const conversation = await harness.root(context, { agent: { model } });
 
 // Attach before submitting, so the watch covers the whole run.
-const watch = await root.watch(context);
+const watch = await conversation.watch(context);
 if (mode === "ops") {
     print({ view: watch.value });
     watch.start(async (call) => {
@@ -110,7 +110,7 @@ if (mode === "ops") {
         print({ ...(entries.length === 0 ? {} : { entries }), live: value.docs["pi.live"] });
     });
 }
-const submission = await root.submit({ type: "input", content: prompt }, context);
+const submission = await conversation.submit({ type: "input", content: prompt }, context);
 await submission.wait(context);
 await harness.waitForIdle(context);
 

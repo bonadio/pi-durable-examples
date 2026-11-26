@@ -64,11 +64,14 @@ const harness = await Harness.open(
     { models, registry, env: () => env },
     context,
 );
-const root = await harness.root(context, { agent: { model } });
-const submission = await root.submit({ type: "input", content: prompt }, context);
+const conversation = await harness.root(context, { agent: { model } });
+const submission = await conversation.submit({ type: "input", content: prompt }, context);
 const settled = await submission.wait(context);
 if (settled.status === "done" && settled.type === "input") {
-    const entry = await root.commit((tx) => tx.entry(AssistantEntry, settled.answer), context);
+    const entry = await conversation.commit(
+        (tx) => tx.entry(AssistantEntry, settled.answer),
+        context,
+    );
     const answer = entry?.model?.[0];
     if (answer?.role !== "assistant") {
         throw new Error("Expected answer to contain an assistant message.");

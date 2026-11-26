@@ -43,22 +43,25 @@ const harness = await Harness.open(
     { models, registry: createRegistry(), settings: { followUpMode: "all" } },
     context,
 );
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
-const first = await root.submit({ type: "input", content: "First question" }, context);
+const first = await conversation.submit({ type: "input", content: "First question" }, context);
 
 // While busy, input queues as a follow-up (the default) or a steer, and writes queue too.
-const followUp = await root.submit({ type: "input", content: "A follow-up" }, context);
-const steer = await root.submit({ type: "input", content: "A steer", whenBusy: "steer" }, context);
-const note = await root.submit(
+const followUp = await conversation.submit({ type: "input", content: "A follow-up" }, context);
+const steer = await conversation.submit(
+    { type: "input", content: "A steer", whenBusy: "steer" },
+    context,
+);
+const note = await conversation.submit(
     { type: "write", entry: { kind: "app.note", data: "noted while busy" } },
     context,
 );
-const withdrawn = await root.submit({ type: "input", content: "Never mind" }, context);
+const withdrawn = await conversation.submit({ type: "input", content: "Never mind" }, context);
 
 // whenBusy: "reject" refuses instead of queueing.
-await root
+await conversation
     .submit({ type: "input", content: "Now or never", whenBusy: "reject" }, context)
     .catch((error: Error) => {
         console.log("rejected:", error.message);
@@ -66,7 +69,7 @@ await root
 
 // A queued submission can be withdrawn until a boundary places it.
 console.log("withdraw:", await withdrawn.abort(context));
-const inbox = await harness.snapshot(InboxDoc, root.id, context);
+const inbox = await harness.snapshot(InboxDoc, conversation.id, context);
 console.log(
     "inbox:",
     inbox?.items.map((item) => `${item.id} ${item.mode}`),
@@ -84,7 +87,7 @@ await status("follow-up", followUp);
 await status("steer", steer);
 await status("note", note);
 await status("withdrawn", withdrawn);
-const page = await root.entries({}, 20, undefined, context);
+const page = await conversation.entries({}, 20, undefined, context);
 console.log(
     "transcript:",
     [...page.items].reverse().map((entry) => entry.kind),

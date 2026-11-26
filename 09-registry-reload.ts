@@ -39,9 +39,9 @@ const harness = await Harness.open(
     { models: createModels(), registry },
     context,
 );
-const root = await harness.root(context);
+const conversation = await harness.root(context);
 const tools = async () =>
-    (await root.agent(context)).tools.map((tool) => `${tool.name}: ${tool.description}`);
+    (await conversation.agent(context)).tools.map((tool) => `${tool.name}: ${tool.description}`);
 
 // Reloading is installing a new object with the same name: it replaces the old
 // one in place, in one publication, so no conversation ever sees it missing.

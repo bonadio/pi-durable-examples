@@ -76,12 +76,12 @@ const open = async (registry: ReturnType<typeof createRegistry>) =>
 let registry = createRegistry();
 registry.install(loadVersioned("v1"));
 let harness = await open(registry);
-let root = await harness.root(context, {
+let conversation = await harness.root(context, {
     // Selected by name. The name is what is stored, never the code.
     agent: { model: { provider: "faux", modelId: "faux-1" }, extensions: [loadVersioned("v1")] },
 });
 const lastResult = async () => {
-    const page = await root.entries({}, 10, undefined, context);
+    const page = await conversation.entries({}, 10, undefined, context);
     const result = page.items.find((entry) => ToolResultEntry.is(entry))?.model?.[0];
     if (result?.role !== "toolResult") {
         throw new Error("Expected result to contain a toolResult message.");
@@ -97,13 +97,13 @@ gate = new Promise((resolve) => {
 const running = new Promise<void>((resolve) => {
     started = resolve;
 });
-const submission = await root.submit({ type: "input", content: "Which version?" }, context);
+const submission = await conversation.submit({ type: "input", content: "Which version?" }, context);
 await running;
 registry.install(loadVersioned("v2"));
 release();
 await submission.wait(context);
 console.log("call running during the reload:", await lastResult());
-const submission2 = await root.submit({ type: "input", content: "And now?" }, context);
+const submission2 = await conversation.submit({ type: "input", content: "And now?" }, context);
 await submission2.wait(context);
 console.log("next call:", await lastResult());
 await harness.close(context);
@@ -111,8 +111,8 @@ await harness.close(context);
 // Second process: the conversation still selects "versioned", but this process has not installed it yet.
 registry = createRegistry();
 harness = await open(registry);
-root = await harness.root(context);
-const tools = async () => (await root.agent(context)).tools.map((tool) => tool.name);
+conversation = await harness.root(context);
+const tools = async () => (await conversation.agent(context)).tools.map((tool) => tool.name);
 console.log("after restart, before install:", await tools());
 registry.install(loadVersioned("v3"));
 console.log("after install:", await tools());

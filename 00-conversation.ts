@@ -34,6 +34,17 @@ try {
     const conversation = await harness.root(context, {
         agent: { model: { provider: "faux", modelId: "faux-1" } },
     });
+    console.log("conversation", conversation.id);
+
+    // return the same conversation
+    const conversation2 = await harness.root(context, {
+        agent: { model: { provider: "faux", modelId: "faux-1" } },
+    });
+    console.log("conversation2", conversation2.id);
+
+    // create a new conversation
+    const conversation3 = await harness.createConversation({ ownership: { kind: "ownerless" } }, context);
+    console.log("conversation3", conversation3.id);
 
     // submit() saves the input and returns a handle for this specific request.
     const submission = await conversation.submit({ type: "input", content: "Hello!" }, context);
@@ -50,6 +61,8 @@ try {
         (tx) => tx.entry(AssistantEntry, settled.answer),
         context,
     );
+
+    // console.log("answerEntry", JSON.stringify(answerEntry, null, 2));
     const answerMessage = answerEntry?.model?.[0];
     if (answerMessage?.role !== "assistant") {
         throw new Error("The answered input has no assistant message.");

@@ -36,7 +36,7 @@ registry.install(
     }),
 );
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
 
@@ -44,16 +44,22 @@ const root = await harness.root(context, {
 // pi.generation task prepares the system prompt from the agent's sections,
 // calls the model, and appends the answer; wait() resolves once the input is
 // answered or has failed.
-const capital = await root.submit({ type: "input", content: "Capital of France?" }, context);
+const capital = await conversation.submit(
+    { type: "input", content: "Capital of France?" },
+    context,
+);
 const answered = await capital.wait(context);
 if (answered.status === "done" && answered.type === "input") {
-    const entry = await root.commit((tx) => tx.entry(AssistantEntry, answered.answer), context);
+    const entry = await conversation.commit(
+        (tx) => tx.entry(AssistantEntry, answered.answer),
+        context,
+    );
     const reply = entry?.model?.[0];
     console.log("answer:", reply?.role === "assistant" ? reply.content : reply);
 }
 
 // The transcript holds the user input, the positional system prompt, and the answer.
-const transcript = await root.entries({}, 10, undefined, context);
+const transcript = await conversation.entries({}, 10, undefined, context);
 console.log(
     "transcript:",
     [...transcript.items].reverse().map((entry) => entry.kind),

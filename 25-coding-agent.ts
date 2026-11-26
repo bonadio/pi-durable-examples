@@ -76,25 +76,25 @@ const harness = await Harness.open(
     { models, registry, settings, env },
     context,
 );
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" }, cwd: workspace },
 });
 const lastBashOutput = async () => {
-    const page = await root.entries({}, 10, undefined, context);
+    const page = await conversation.entries({}, 10, undefined, context);
     const result = page.items.find((entry) => ToolResultEntry.is(entry))?.model?.[0];
     if (result?.role !== "toolResult") {
         throw new Error("Expected result to contain a toolResult message.");
     }
     return result.content.map((part) => (part.type === "text" ? part.text.trim() : "")).join("");
 };
-const submission = await root.submit({ type: "input", content: "Where are we?" }, context);
+const submission = await conversation.submit({ type: "input", content: "Where are we?" }, context);
 await submission.wait(context);
 console.log("bash ran in:", await lastBashOutput());
 
 // The user switches the project directory and turns off parallel tools. Both apply from the next use.
-await root.configure({ cwd: join(workspace, "app") }, context);
+await conversation.configure({ cwd: join(workspace, "app") }, context);
 userSettings.parallelTools = false;
-const submission2 = await root.submit({ type: "input", content: "And now?" }, context);
+const submission2 = await conversation.submit({ type: "input", content: "And now?" }, context);
 await submission2.wait(context);
 console.log("bash ran in:", await lastBashOutput());
 await harness.close(context);

@@ -75,19 +75,19 @@ const harness = await Harness.open(
     { models, registry: createRegistry(), settings },
     context,
 );
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "tiny" } },
 });
 async function ask(question: string): Promise<void> {
-    const submission = await root.submit({ type: "input", content: question }, context);
+    const submission = await conversation.submit({ type: "input", content: question }, context);
     const record = await submission.wait(context);
     // Let a background compaction started by this turn finish, so its summary shows below.
-    const running = (await harness.snapshot(LiveDoc, root.id, context))?.compactions ?? [];
+    const running = (await harness.snapshot(LiveDoc, conversation.id, context))?.compactions ?? [];
     for (const { taskId } of running) {
         await harness.waitForTask(taskId, context);
     }
     await show(
-        root,
+        conversation,
         `after "${question}" (${record.status === "done" ? "answered" : record.reason})`,
     );
 }
@@ -108,8 +108,11 @@ for (const question of [
 // and is placed right after the answer.
 const answerGate = Promise.withResolvers<void>();
 hold = answerGate.promise;
-const busy = await root.submit({ type: "input", content: "How do we get around?" }, context);
-const manual = await root.compact("Keep the hotel shortlist", context);
+const busy = await conversation.submit(
+    { type: "input", content: "How do we get around?" },
+    context,
+);
+const manual = await conversation.compact("Keep the hotel shortlist", context);
 const { state } = await harness.waitForTask(manual, context);
 const placement =
     state.outcome.status === "completed" ? state.outcome.result.submissionId : undefined;
@@ -124,7 +127,7 @@ console.log("\nmanual compaction finished; its summary is", (await summary.statu
 answerGate.resolve();
 await busy.wait(context);
 console.log("after the answer, the summary is", (await summary.wait(context)).status);
-await show(root, "after compact()");
+await show(conversation, "after compact()");
 
 // 3. The provider rejects a request as too long: generation compacts and retries it once. Background compaction is
 // turned off so the summary below is the overflow one.

@@ -202,11 +202,11 @@ const open = async () =>
         { models, registry, onWake: () => {} },
         context,
     );
-const slot = async (harness: Harness, root: Conversation) =>
-    (await harness.snapshot(LiveDoc, root.id, context))?.tools?.[0];
-const parked = async (harness: Harness, root: Conversation) => {
+const slot = async (harness: Harness, conversation: Conversation) =>
+    (await harness.snapshot(LiveDoc, conversation.id, context))?.tools?.[0];
+const parked = async (harness: Harness, conversation: Conversation) => {
     for (;;) {
-        const found = await slot(harness, root);
+        const found = await slot(harness, conversation);
         if (found?.status === "sleeping") {
             if (found.taskId === undefined) {
                 throw new Error("The sleeping tool slot should name its task.");
@@ -216,8 +216,8 @@ const parked = async (harness: Harness, root: Conversation) => {
         await new Promise((resolve) => setTimeout(resolve, 1));
     }
 };
-const lastResult = async (root: Conversation) => {
-    const page = await root.entries({}, 10, undefined, context);
+const lastResult = async (conversation: Conversation) => {
+    const page = await conversation.entries({}, 10, undefined, context);
     const result = page.items.find((entry) => ToolResultEntry.is(entry))?.model?.[0];
     if (result?.role !== "toolResult") {
         throw new Error("Expected result to contain a toolResult message.");
@@ -231,11 +231,14 @@ const died = new Promise<void>((resolve) => {
     crashed = resolve;
 });
 const first = await open();
-const firstRoot = await first.root(context, {
+const conversation = await first.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
 first.resume();
-const submission2 = await firstRoot.submit({ type: "input", content: "Run CI on main" }, context);
+const submission2 = await conversation.submit(
+    { type: "input", content: "Run CI on main" },
+    context,
+);
 const submissionId = submission2.id;
 await died;
 console.log(
@@ -250,14 +253,14 @@ await first.close(context);
 // 2. Another process opens the same database. The replay-safe call runs again and finds its build by its key.
 crashAfterTrigger = false;
 const harness = await open();
-const root = await harness.root(context);
+const reopenedConversation = await harness.root(context);
 harness.resume();
-await parked(harness, root);
+await parked(harness, reopenedConversation);
 console.log(
     "builds after the rerun:",
     [...builds.values()].map((build) => build.id),
 );
-console.log("parked slot:", await slot(harness, root));
+console.log("parked slot:", await slot(harness, reopenedConversation));
 await new Promise((resolve) => setTimeout(resolve, 1));
 
 // Parked work holds no invocation: only its deadline needs a wakeup.
@@ -294,14 +297,14 @@ const recoveredResult = await recoveredSubmission.wait(context);
 if (recoveredResult.status !== "done") {
     throw new Error("The CI input should be answered after its webhook arrives.");
 }
-console.log("result:", await lastResult(root));
+console.log("result:", await lastResult(reopenedConversation));
 
 // 4. A second build, stopped while parked: `cancel` cancels it, and the call ends aborted.
-await root.submit({ type: "input", content: "Run CI on feature" }, context);
-await parked(harness, root);
-await root.abort(context);
+await reopenedConversation.submit({ type: "input", content: "Run CI on feature" }, context);
+await parked(harness, reopenedConversation);
+await reopenedConversation.abort(context);
 console.log("builds:", [...builds.values()]);
-console.log("result:", await lastResult(root));
+console.log("result:", await lastResult(reopenedConversation));
 await harness.close(context);
 await first.close(context);
 await rm(directory, { recursive: true, force: true });

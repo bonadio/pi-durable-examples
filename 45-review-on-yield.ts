@@ -95,7 +95,7 @@ faux.setResponses([
 const registry = createRegistry();
 registry.install(Reviewer);
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
 
@@ -112,7 +112,7 @@ async function waitForNextReview(): Promise<{ release: () => void }> {
     throw new Error("No review task started within ten seconds.");
 }
 const transcript = async () => {
-    const page = await root.entries({ order: "ascending" }, 50, undefined, context);
+    const page = await conversation.entries({ order: "ascending" }, 50, undefined, context);
     return page.items.flatMap((entry) => {
         const message = entry.model?.[0];
         if (message?.role === "user") {
@@ -128,7 +128,7 @@ const transcript = async () => {
 };
 
 // 1. The review sends the agent back; the input settles with the reviewed answer.
-const first = await root.submit({ type: "input", content: "Can we ship?" }, context);
+const first = await conversation.submit({ type: "input", content: "Can we ship?" }, context);
 const firstReview = await waitForNextReview();
 console.log("while reviewing, the input is:", (await first.status(context)).status);
 firstReview.release();
@@ -138,9 +138,9 @@ console.log("input:", (await first.wait(context)).status);
 console.log(await transcript());
 
 // 2. A follow-up queued during the review wins over the review's continuation.
-const second = await root.submit({ type: "input", content: "Is it Friday?" }, context);
+const second = await conversation.submit({ type: "input", content: "Is it Friday?" }, context);
 const thirdReview = await waitForNextReview();
-await root.submit(
+await conversation.submit(
     { type: "input", content: "Skip that: what is 2 + 2?", whenBusy: "followUp" },
     context,
 );
@@ -148,6 +148,6 @@ thirdReview.release();
 await second.wait(context);
 const fourthReview = await waitForNextReview();
 fourthReview.release();
-await root.waitForIdle(context);
+await conversation.waitForIdle(context);
 console.log((await transcript()).slice(4));
 await harness.close(context);

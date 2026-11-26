@@ -116,26 +116,26 @@ const harness = await Harness.open(
     },
     context,
 );
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
-const tools = async () => (await root.agent(context)).tools.map((tool) => tool.name);
+const tools = async () => (await conversation.agent(context)).tools.map((tool) => tool.name);
 console.log("tools:", await tools());
-await root.configure(enterPlanMode, context);
+await conversation.configure(enterPlanMode, context);
 console.log("plan mode tools:", await tools());
-const submission = await root.submit(
+const submission = await conversation.submit(
     { type: "input", content: "Make the port configurable." },
     context,
 );
 await submission.wait(context);
-console.log("plan:", (await harness.snapshot(PlanDoc, root.id, context))?.steps);
-await root.configure(leavePlanMode, context);
+console.log("plan:", (await harness.snapshot(PlanDoc, conversation.id, context))?.steps);
+await conversation.configure(leavePlanMode, context);
 console.log("tools again:", await tools());
-const submission2 = await root.submit({ type: "input", content: "Go ahead." }, context);
+const submission2 = await conversation.submit({ type: "input", content: "Go ahead." }, context);
 await submission2.wait(context);
 
 // The model saw each switch as a system prompt change in its transcript.
-const { messages } = await root.context(context);
+const { messages } = await conversation.context(context);
 for (const message of messages) {
     if (message.role !== "system") {
         continue;

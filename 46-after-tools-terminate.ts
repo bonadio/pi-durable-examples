@@ -126,7 +126,7 @@ const harness = await Harness.open(
     { models, registry, onWake: () => {} },
     context,
 );
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
 const asked = async () => {
@@ -140,7 +140,7 @@ const asked = async () => {
     }
     return taskId;
 };
-const submission = await root.submit(
+const submission = await conversation.submit(
     { type: "input", content: "Do the work, step by step" },
     context,
 );
@@ -152,7 +152,7 @@ console.log("round 2 done, asking again; wake:", harness.wake());
 console.log("answer:", await harness.signal(task, Choice, "choice", { choice: "stop" }, context));
 const settled = await submission.wait(context);
 console.log("run:", settled.status, "with requests:", faux.state.callCount);
-const page = await root.entries({ order: "ascending" }, 50, undefined, context);
+const page = await conversation.entries({ order: "ascending" }, 50, undefined, context);
 for (const entry of page.items) {
     const message = entry.model?.[0];
     if (message?.role === "user") {

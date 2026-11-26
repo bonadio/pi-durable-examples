@@ -56,16 +56,16 @@ const databasePath = join(directory, "agent.sqlite");
 try {
     const firstStorage = await openNodeSqliteStorage(databasePath);
     const firstHarness = await Harness.open(firstStorage, { models, registry }, context);
-    const root = await firstHarness.root(context);
-    const rootId = root.id;
-    const taskId = await root.commit(
+    const conversation = await firstHarness.root(context);
+    const rootId = conversation.id;
+    const taskId = await conversation.commit(
         (tx) => tx.createTask(Counter, { countTo: 5 }, { ownership: { kind: "conversation" } }),
         context,
     );
 
     // Observe a committed checkpoint instead of guessing when to interrupt.
     const secondTickSaved = Promise.withResolvers<void>();
-    const watch = await root.watch(context);
+    const watch = await conversation.watch(context);
     watch.start(async (change) => {
         if (
             change.kind === "value" &&
@@ -86,8 +86,8 @@ try {
     const secondStorage = await openNodeSqliteStorage(databasePath);
     const secondHarness = await Harness.open(secondStorage, { models, registry }, context);
     try {
-        const recoveredRoot = await secondHarness.root(context);
-        console.log("Same root after reopening:", recoveredRoot.id === rootId);
+        const reopenedConversation = await secondHarness.root(context);
+        console.log("Same root after reopening:", reopenedConversation.id === rootId);
         const savedTask = await secondHarness.getTask(taskId, context);
         console.log("Saved state before resuming:", savedTask?.state);
 
@@ -95,7 +95,7 @@ try {
         secondHarness.resume();
         const finished = await secondHarness.waitForTask(taskId, context);
         console.log("After reopening:", finished.state.outcome);
-        const transcript = await recoveredRoot.entries(
+        const transcript = await reopenedConversation.entries(
             { order: "ascending" },
             20,
             undefined,

@@ -89,7 +89,7 @@ const harness = await Harness.open(
     context,
 );
 const model = { provider: "faux", modelId: "faux-1" };
-const plain = await harness.root(context, { agent: { model } });
+const conversationRoot = await harness.root(context, { agent: { model } });
 const python = await harness.createConversation(
     { ownership: { kind: "ownerless" }, agent: { model, extensions: { add: [Venv] } } },
     context,
@@ -107,7 +107,7 @@ async function probeBash(conversation: Conversation): Promise<string> {
     }
     return result.content.map((part) => (part.type === "text" ? part.text.trim() : "")).join("");
 }
-console.log("plain conversation:", await probeBash(plain));
+console.log("plain conversation:", await probeBash(conversationRoot));
 console.log("python conversation:", (await probeBash(python)).replace(project, "<project>"));
 console.log("timed bash calls:", timings.length);
 await harness.close(context);

@@ -392,8 +392,8 @@ const open = async () => {
         { models, registry },
         context,
     );
-    const root = await harness.root(context, { agent: { model } });
-    return { harness, root };
+    const conversationRoot = await harness.root(context, { agent: { model } });
+    return { harness, root: conversationRoot };
 };
 
 // Print saved messages as plain text. Watching UI state is covered in 20 and 31.

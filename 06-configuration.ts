@@ -73,17 +73,17 @@ const harness = await Harness.open(
     { models: createModels(), registry, settings },
     context,
 );
-const root = await harness.root(context);
+const conversation = await harness.root(context);
 
 // A new conversation stores no choices and follows the host: every installed
 // extension, all of their tools.
-const tools = async () => (await root.agent(context)).tools.map((tool) => tool.name);
+const tools = async () => (await conversation.agent(context)).tools.map((tool) => tool.name);
 console.log("default tools:", await tools());
 
 // configure() stores choices in the conversation's pi.agent document, one
 // commit per call. Extensions and tools are passed as objects and stored by
 // name, so a typo cannot slip in.
-await root.configure(
+await conversation.configure(
     {
         model: { provider: "anthropic", modelId: "claude-sonnet-4-5" },
         thinkingLevel: "high",
@@ -91,18 +91,18 @@ await root.configure(
     },
     context,
 );
-console.log("stored:", await harness.snapshot(AgentDoc, root.id, context));
-const agent = await root.agent(context);
+console.log("stored:", await harness.snapshot(AgentDoc, conversation.id, context));
+const agent = await conversation.agent(context);
 console.log("model:", agent.model, "thinking:", agent.thinkingLevel, "tools:", await tools());
 
 // Deselect an extension; `null` clears a stored field back to the host default.
-await root.configure({ extensions: { remove: [Search] }, tools: null }, context);
+await conversation.configure({ extensions: { remove: [Search] }, tools: null }, context);
 console.log("without search:", await tools());
 
 // Stored names outlive the code. The conversation selects exactly these two
 // extensions; uninstalling "files" leaves it selected, and requests just stop
 // offering its tools until it is back.
-await root.configure({ extensions: [Files, Search] }, context);
+await conversation.configure({ extensions: [Files, Search] }, context);
 registry.uninstall(Files);
 console.log("files uninstalled:", await tools());
 registry.install(Files);

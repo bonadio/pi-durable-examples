@@ -61,10 +61,10 @@ faux.setResponses([
 const models = createModels();
 models.setProvider(faux.provider);
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
-const submission = await root.submit(
+const submission = await conversation.submit(
     { type: "input", content: "Count to ten, then tell me." },
     context,
 );
@@ -74,7 +74,7 @@ await pause(500);
 
 // The view holds the newest entries and the documents, including the running tool's output and, later, the answer
 // being streamed.
-const view = await root.watch(context);
+const view = await conversation.watch(context);
 const live = view.value.docs["pi.live"] as LiveState;
 console.log(
     "view entries:",

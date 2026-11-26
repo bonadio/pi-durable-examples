@@ -95,11 +95,11 @@ const harness = await Harness.open(
     { models: createModels(), registry },
     context,
 );
-const root = await harness.root(context);
+const conversation = await harness.root(context);
 
 // Every task names its owner. This one belongs to the conversation; a task can
 // also own child tasks and wait for them (23-child-tasks.ts).
-const paymentId = await root.commit(
+const paymentId = await conversation.commit(
     (tx) => tx.createTask(Payment, { amount: 5 }, { ownership: { kind: "conversation" } }),
     context,
 );

@@ -91,9 +91,9 @@ const harness = await Harness.open(
     { models: createModels(), registry, now: () => clock, onWake: (wake) => wakes.push(wake) },
     context,
 );
-const root = await harness.root(context);
+const conversation = await harness.root(context);
 const ask = (question: string) =>
-    root.commit(
+    conversation.commit(
         (tx) => tx.createTask(AskPerson, { question }, { ownership: { kind: "conversation" } }),
         context,
     );

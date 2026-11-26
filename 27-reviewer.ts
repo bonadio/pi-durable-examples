@@ -88,7 +88,10 @@ const harness = await Harness.open(
     },
     context,
 );
-await harness.root(context, { agent: { model: { provider: "faux", modelId: "big" } } });
+const conversationRoot = await harness.root(context, {
+    agent: { model: { provider: "faux", modelId: "big" } },
+});
+void conversationRoot;
 
 // Everything the reviewer is, stored on its conversation: the model, exactly these extensions in this order, only
 // the read tool, and its directory. A restart keeps all of it.

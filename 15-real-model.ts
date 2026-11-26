@@ -40,7 +40,7 @@ if (process.env.OPENAI_API_KEY === undefined) {
         }),
     );
     const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-    const root = await harness.root(context, {
+    const conversation = await harness.root(context, {
         agent: {
             model: {
                 provider: "openai",
@@ -49,7 +49,7 @@ if (process.env.OPENAI_API_KEY === undefined) {
             thinkingLevel: "high",
         },
     });
-    const liveWatch = await harness.watchDoc(LiveDoc, root.id, context);
+    const liveWatch = await harness.watchDoc(LiveDoc, conversation.id, context);
     if (liveWatch === undefined) {
         throw new Error("Expected liveWatch to exist.");
     }
@@ -76,7 +76,7 @@ if (process.env.OPENAI_API_KEY === undefined) {
     });
     harness.resume();
     process.stdout.write("answer: ");
-    const poem = await root.submit(
+    const poem = await conversation.submit(
         { type: "input", content: "Explain durable execution in three short sentences." },
         context,
     );
@@ -84,7 +84,7 @@ if (process.env.OPENAI_API_KEY === undefined) {
     await liveWatch.stop();
     if (settledPoem.status === "done" && settledPoem.type === "input") {
         // The last throttle window may not have been committed as a partial; the answer entry has the rest.
-        const entry = await root.commit(
+        const entry = await conversation.commit(
             (tx) => tx.entry(AssistantEntry, settledPoem.answer),
             context,
         );

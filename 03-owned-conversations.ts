@@ -61,8 +61,8 @@ registry.install(defineExtension({ name: "supervisors", tasks: [Supervisor] }));
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
 
 try {
-    const main = await harness.root(context);
-    const setup = await main.commit(async (tx) => {
+    const conversationRoot = await harness.root(context);
+    const setup = await conversationRoot.commit(async (tx) => {
         // A background task belongs to the conversation, but ordinary aborts
         // and waits for the conversation to be idle leave it alone.
         const supervisorId = await tx.createTask(Supervisor, null, {
@@ -72,7 +72,7 @@ try {
         const child = await tx.createConversation({
             ownership: { kind: "task", taskId: supervisorId },
         });
-        const helpers = await tx.doc(Helpers, main.id);
+        const helpers = await tx.doc(Helpers, conversationRoot.id);
         helpers.agents.researcher = {
             conversationId: child.id,
             requestId: `researcher:first-message:${supervisorId}`,
@@ -82,7 +82,7 @@ try {
 
     console.log("Supervisor task:", setup.supervisorId);
     console.log("Owned conversation:", setup.childId);
-    console.log("Helper directory:", await harness.snapshot(Helpers, main.id, context));
+    console.log("Helper directory:", await harness.snapshot(Helpers, conversationRoot.id, context));
 
     // Waiting starts the scheduler and runs the registered task code.
     const supervisor = await harness.waitForTask(setup.supervisorId, context);

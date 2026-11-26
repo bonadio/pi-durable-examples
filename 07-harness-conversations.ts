@@ -18,17 +18,17 @@ const harness = await Harness.open(
     { models: createModels(), registry: createRegistry() },
     context,
 );
-const root = await harness.root(context);
-await root.configure({ thinkingLevel: "high" }, context);
+const conversationRoot = await harness.root(context);
+await conversationRoot.configure({ thinkingLevel: "high" }, context);
 
 // Conversation handles are stateless; compare them by id. They bind commits
 // to their conversation. An entry token types an entry kind's `data`.
 const Message = defineEntry<{
     from: string;
 }>("message");
-const hello = await root.commit(
+const hello = await conversationRoot.commit(
     (tx) =>
-        tx.appendEntry(Message, root.id, {
+        tx.appendEntry(Message, conversationRoot.id, {
             data: { from: "example" },
             model: [{ role: "user", content: "hello", timestamp: 1 }],
         }),
@@ -43,7 +43,7 @@ const helper = await harness.createConversation(
     { ownership: { kind: "ownerless" }, agent: { thinkingLevel: "minimal" } },
     context,
 );
-const retry = await root.fork(hello.id, { ownership: { kind: "ownerless" } }, context);
+const retry = await conversationRoot.fork(hello.id, { ownership: { kind: "ownerless" } }, context);
 console.log("helper thinking:", (await helper.agent(context)).thinkingLevel);
 console.log("fork thinking:", (await retry.agent(context)).thinkingLevel);
 console.log("lookup:", (await harness.conversation(retry.id, context))?.id === retry.id);

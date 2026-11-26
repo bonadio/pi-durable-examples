@@ -80,7 +80,7 @@ models.setProvider(faux.provider);
 const registry = createRegistry();
 registry.install(Todo);
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
 faux.setResponses([
@@ -90,18 +90,18 @@ faux.setResponses([
     fauxAssistantMessage("Noted."),
     fauxAssistantMessage("Working on it."),
 ]);
-const submission = await root.submit(
+const submission = await conversation.submit(
     { type: "input", content: "Remember to fix the build." },
     context,
 );
 await submission.wait(context);
-console.log("todos:", await harness.snapshot(Todos, root.id, context));
-const submission2 = await root.submit({ type: "input", content: "What is next?" }, context);
+console.log("todos:", await harness.snapshot(Todos, conversation.id, context));
+const submission2 = await conversation.submit({ type: "input", content: "What is next?" }, context);
 
 // The next request's system prompt carries the list. The first system message
 // only announced the todo tool; no section had text yet.
 await submission2.wait(context);
-const { messages } = await root.context(context);
+const { messages } = await conversation.context(context);
 console.log(
     "system messages:",
     messages.flatMap((message) =>

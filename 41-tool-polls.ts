@@ -107,10 +107,13 @@ const harness = await Harness.open(
     { models, registry, now: () => clock, onWake: (wake) => wakes.push(wake) },
     context,
 );
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
-const submission = await root.submit({ type: "input", content: "Run the nightly job" }, context);
+const submission = await conversation.submit(
+    { type: "input", content: "Run the nightly job" },
+    context,
+);
 let settled = false;
 void submission.wait(context).then(() => {
     settled = true;
@@ -125,7 +128,7 @@ while (!settled) {
         harness.resume();
     }
 }
-const page = await root.entries({}, 10, undefined, context);
+const page = await conversation.entries({}, 10, undefined, context);
 const result = page.items.find((entry) => ToolResultEntry.is(entry))?.model?.[0];
 if (result?.role !== "toolResult") {
     throw new Error("Expected result to contain a toolResult message.");

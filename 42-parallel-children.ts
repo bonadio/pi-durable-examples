@@ -130,18 +130,19 @@ const harness = await Harness.open(
     { models, registry, onWake: () => {} },
     context,
 );
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
-const submission = await root.submit({ type: "input", content: "Research both" }, context);
+const submission = await conversation.submit({ type: "input", content: "Research both" }, context);
 
 // Wait until both nested calls are parked; their tool call waits on them.
-const nested = async () => (await harness.snapshot(LiveDoc, root.id, context))?.nestedTools ?? [];
+const nested = async () =>
+    (await harness.snapshot(LiveDoc, conversation.id, context))?.nestedTools ?? [];
 while ((await nested()).filter((slot) => slot.status === "sleeping").length < 2) {
     await new Promise((r) => setTimeout(r, 1));
 }
 await new Promise((r) => setTimeout(r, 1));
-const tools = (await harness.snapshot(LiveDoc, root.id, context))?.tools ?? [];
+const tools = (await harness.snapshot(LiveDoc, conversation.id, context))?.tools ?? [];
 console.log(
     "tool:",
     tools.map((slot) => `${slot.name} ${slot.status}`),
@@ -166,7 +167,7 @@ console.log(
 
 // The parent wakes for secondResearch, runs again, and waits on firstResearch.
 const waiting = async () =>
-    (await harness.snapshot(LiveDoc, root.id, context))?.tools?.[0]?.status === "waiting";
+    (await harness.snapshot(LiveDoc, conversation.id, context))?.tools?.[0]?.status === "waiting";
 while (runs < 2 || !(await waiting())) {
     await new Promise((r) => setTimeout(r, 1));
 }
@@ -181,7 +182,7 @@ console.log(
     ),
 );
 await submission.wait(context);
-const page = await root.entries({}, 10, undefined, context);
+const page = await conversation.entries({}, 10, undefined, context);
 const result = page.items.find((entry) => ToolResultEntry.is(entry))?.model?.[0];
 if (result?.role !== "toolResult") {
     throw new Error("Expected result to contain firstResearch toolResult message.");

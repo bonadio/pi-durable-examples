@@ -55,20 +55,23 @@ registry.install(defineExtension({ name: "steps", tools: [step] }));
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
 
 // Stored on the conversation, like its model: children and forks inherit it.
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" }, maxTurns: 2 },
 });
-const submission = await root.submit({ type: "input", content: "Do the four steps." }, context);
+const submission = await conversation.submit(
+    { type: "input", content: "Do the four steps." },
+    context,
+);
 const first = await submission.wait(context);
-const failure = (await harness.snapshot(LiveDoc, root.id, context))?.runFailure;
+const failure = (await harness.snapshot(LiveDoc, conversation.id, context))?.runFailure;
 console.log("first run:", first.status, first.reason, `(${failure?.detail})`);
 
 // An idle conversation runs a continue on the context as it is, the round's results last, with a fresh budget.
-const resumed = await root.submit({ type: "continue" }, context);
+const resumed = await conversation.submit({ type: "continue" }, context);
 
 // It never queues: while that run works, another continue is refused.
 try {
-    await root.submit({ type: "continue" }, context);
+    await conversation.submit({ type: "continue" }, context);
 } catch (error) {
     if (!(error instanceof ConversationBusy)) {
         throw error;
@@ -77,15 +80,15 @@ try {
 }
 const second = await resumed.wait(context);
 console.log("first continue:", second.status, second.status === "done" ? "" : second.reason);
-const submission2 = await root.submit({ type: "continue" }, context);
+const submission2 = await conversation.submit({ type: "continue" }, context);
 const third = await submission2.wait(context);
-const live = await harness.snapshot(LiveDoc, root.id, context);
+const live = await harness.snapshot(LiveDoc, conversation.id, context);
 console.log(
     "second continue:",
     third.status,
     live?.runFailure === undefined ? "(runFailure cleared)" : "",
 );
-const page = await root.entries({ order: "ascending" }, 100, undefined, context);
+const page = await conversation.entries({ order: "ascending" }, 100, undefined, context);
 for (const entry of page.items) {
     const message = entry.model?.[0];
     if (message?.role === "user") {
@@ -101,7 +104,7 @@ for (const entry of page.items) {
         );
     }
 }
-const submission3 = await root.submit({ type: "continue" }, context);
+const submission3 = await conversation.submit({ type: "continue" }, context);
 
 // A continue after an answer has nothing to answer: it ends without a model request.
 const after = await submission3.wait(context);

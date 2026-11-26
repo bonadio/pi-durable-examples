@@ -151,15 +151,18 @@ const harness = await Harness.open(
     { models, registry, onWake: () => {} },
     context,
 );
-const root = await harness.root(context, {
+const conversationRoot = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
-const submission = await root.submit({ type: "input", content: "Can we deploy today?" }, context);
+const submission = await conversationRoot.submit(
+    { type: "input", content: "Can we deploy today?" },
+    context,
+);
 while (asked.size === 0) {
     await new Promise((r) => setTimeout(r, 1));
 }
 await new Promise((r) => setTimeout(r, 5));
-const parentSlot = (await harness.snapshot(LiveDoc, root.id, context))?.tools?.[0];
+const parentSlot = (await harness.snapshot(LiveDoc, conversationRoot.id, context))?.tools?.[0];
 console.log("parent call:", parentSlot?.name, parentSlot?.status);
 console.log("the person is asked:", [...asked.values()]);
 console.log("wake while everything waits for the person:", harness.wake());
@@ -174,7 +177,7 @@ console.log(
     await harness.signal(question, Answer, "answer", { text: "Yes, after 5 pm" }, context),
 );
 console.log("parent:", (await submission.wait(context)).status);
-const page = await root.entries({}, 10, undefined, context);
+const page = await conversationRoot.entries({}, 10, undefined, context);
 const result = page.items.find((entry) => ToolResultEntry.is(entry))?.model?.[0];
 if (result?.role !== "toolResult") {
     throw new Error("Expected result to contain a toolResult message.");

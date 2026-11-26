@@ -76,8 +76,8 @@ const harness = await Harness.open(
     { models: createModels(), registry, onWake: () => {} },
     context,
 );
-const root = await harness.root(context);
-const id = await root.commit(
+const conversation = await harness.root(context);
+const id = await conversation.commit(
     (tx) => tx.createTask(Greeter, null, { ownership: { kind: "conversation" } }),
     context,
 );
@@ -111,7 +111,7 @@ console.log(
 
 // A second greeter sleeps first. While it sleeps it holds no invocation: the harness needs no process (`active`
 // false) and has no deadline (`at` absent), so a host could let it hibernate until a delivery comes.
-const second = await root.commit(
+const second = await conversation.commit(
     (tx) => tx.createTask(Greeter, null, { ownership: { kind: "conversation" } }),
     context,
 );

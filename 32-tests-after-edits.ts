@@ -163,20 +163,23 @@ faux.setResponses([
 const registry = createRegistry();
 registry.install(TestsAfterEdits);
 const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-const root = await harness.root(context, {
+const conversation = await harness.root(context, {
     agent: { model: { provider: "faux", modelId: "faux-1" } },
 });
-const submission = await root.submit({ type: "input", content: "Clean up math.ts." }, context);
+const submission = await conversation.submit(
+    { type: "input", content: "Clean up math.ts." },
+    context,
+);
 
 // Resolves with the answer; the conversation stays busy while the tests run.
 console.log("answered:", (await submission.wait(context)).status);
-const live = await harness.snapshot(LiveDoc, root.id, context);
+const live = await harness.snapshot(LiveDoc, conversation.id, context);
 console.log("busy with after-run tasks:", live?.run?.afterRun !== undefined);
 
 // Sent while the tests run: it waits for them. Follow-ups run in queue order, so it runs before the fix run.
-await root.submit({ type: "input", content: "Are the tests green now?" }, context);
-await root.waitForIdle(context);
-const page = await root.entries({ order: "ascending" }, 100, undefined, context);
+await conversation.submit({ type: "input", content: "Are the tests green now?" }, context);
+await conversation.waitForIdle(context);
+const page = await conversation.entries({ order: "ascending" }, 100, undefined, context);
 for (const entry of page.items) {
     const message = entry.model?.[0];
     if (entry.kind === "app.tests") {

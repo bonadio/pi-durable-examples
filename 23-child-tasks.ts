@@ -175,18 +175,18 @@ function printGraph(graph: TaskGraph): void {
         print(node, 0);
     }
 }
-const checkout = (root: Conversation, cards: string[]) =>
-    root.commit(
+const checkout = (conversation: Conversation, cards: string[]) =>
+    conversation.commit(
         (tx) => tx.createTask(Checkout, { cards }, { ownership: { kind: "conversation" } }),
         context,
     );
 let harness = await open();
-let root = await harness.root(context);
+let conversation = await harness.root(context);
 console.log("One card is declined:");
-let id = await checkout(root, ["visa-1", "expired-2", "visa-3", "visa-4"]);
+let id = await checkout(conversation, ["visa-1", "expired-2", "visa-3", "visa-4"]);
 console.log(`  checkout: ${(await harness.waitForTask(id, context)).state.outcome.status}`);
 console.log("The customer cancels:");
-id = await checkout(root, ["visa-5", "visa-6", "visa-7", "visa-8"]);
+id = await checkout(conversation, ["visa-5", "visa-6", "visa-7", "visa-8"]);
 harness.resume();
 await new Promise((resolve) => setTimeout(resolve, 20));
 const graph = await harness.watchTaskGraph(context);
@@ -195,11 +195,11 @@ await graph.stop();
 await harness.abortTask(id, context);
 console.log(`  checkout: ${(await harness.waitForTask(id, context)).state.outcome.status}`);
 console.log("The process stops while the payments run, and a new one continues:");
-id = await checkout(root, ["visa-9", "visa-10", "visa-11", "visa-12"]);
+id = await checkout(conversation, ["visa-9", "visa-10", "visa-11", "visa-12"]);
 await new Promise((resolve) => setTimeout(resolve, 20));
 await harness.close(context);
 harness = await open();
-root = await harness.root(context);
+conversation = await harness.root(context);
 console.log(`  checkout: ${(await harness.waitForTask(id, context)).state.outcome.status}`);
 await harness.close(context);
 await rm(directory, { recursive: true, force: true });
